@@ -472,13 +472,28 @@ function sbSplit(path){
   const m=String(path).match(/^\/circles\/([^\/]+)/);if(!m)return null;
   return {code:m[1],rest:String(path).slice(m[0].length).split('/').filter(Boolean)}
 }
+function rpcUrl(fn){return SB_URL+'/rest/v1/rpc/'+fn}
+async function rpc(fn,args){
+  const r=await fetch(rpcUrl(fn),{method:'POST',headers:sbH(),cache:'no-store',body:JSON.stringify(args||{})});
+  if(!r.ok){SB_ERR=(r.status>=500);let m='';try{m=await r.text()}catch(e){};throw new Error('HTTP '+r.status+(m?' '+m.slice(0,120):''))}
+  const t=await r.text();return t?JSON.parse(t):null
+}
+function randCode(n){
+  const A='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';
+  try{const b=new Uint8Array(n);crypto.getRandomValues(b);for(let i=0;i<n;i++)s+=A[b[i]%A.length]}catch(e){for(let i=0;i<n;i++)s+=A[Math.floor(Math.random()*A.length)]}
+  return s;
+}
+function newCode(){return 'GAM-'+randCode(8)}
+function mgKey(){let k='';try{k=localStorage.getItem('gam3iyat.manage')||''}catch(e){}
+  if(!k){k=randCode(28);try{localStorage.setItem('gam3iyat.manage',k)}catch(e){}}return k}
 function srvBase(){return SB_URL}
-async function srvGet(path){const q=sbSplit(path);if(!q)return null;const d=await sbGetRow(q.code);if(!q.rest.length)return d;let cur=d;for(const k of q.rest){if(cur==null)return null;cur=cur[k]}return cur==null?null:cur}
-async function srvPut(path,obj){const q=sbSplit(path);if(!q)return false;if(!q.rest.length)return sbPutRow(q.code,obj);
-  const d=(await sbGetRow(q.code))||{};let cur=d;for(let i=0;i<q.rest.length-1;i++){if(typeof cur[q.rest[i]]!=='object'||cur[q.rest[i]]===null)cur[q.rest[i]]={};cur=cur[q.rest[i]]}
-  cur[q.rest[q.rest.length-1]]=obj;return sbPutRow(q.code,d)}
-async function srvDel(path){const q=sbSplit(path);if(!q||q.rest.length)return false;
-  try{const r=await fetch(SB_URL+'/rest/v1/circles?code=eq.'+encodeURIComponent(q.code),{method:'DELETE',headers:sbH()});return r.ok}catch(e){return false}}
+async function srvGet(path){const q=sbSplit(path);if(!q)return null;
+  try{const d=await rpc('get_circle',{p_code:q.code});if(!q.rest.length)return d;let cur=d;for(const k of q.rest){if(cur==null)return null;cur=cur[k]}return cur==null?null:cur}
+  catch(e){return null}}
+async function srvPut(path,obj){const q=sbSplit(path);if(!q)return false;
+  try{await rpc('put_circle',{p_code:q.code,p_data:obj,p_manage:mgKey()});return true}catch(e){try{console.warn('put',e.message)}catch(_){};return false}}
+async function srvDel(path){const q=sbSplit(path);if(!q)return false;
+  try{await rpc('delete_circle',{p_code:q.code,p_manage:mgKey()});return true}catch(e){return false}}
 function pushAll(){
   if(!srvBase())return;
   const push=()=>S.circles.forEach(c=>{srvPut('/circles/'+c.code,circlePayload(c))});
@@ -493,37 +508,17 @@ function circlePayload(c){
 
 async function testServer(){
   try{
-    const r=await fetch(SB_URL+'/rest/v1/circles?select=code&limit=1',{headers:sbH(),cache:'no-store'});
-    if(r.ok){toast('السيرفر شغال ✓ ('+r.status+')')}else{toast('السيرفر رجّع '+r.status)}
+    await rpc('get_circle',{p_code:'GAM-PROBE0000'});
+    toast('السيرفر شغال ✓');
   }catch(e){toast('مش قادر أوصل: '+((e&&e.message)||'خطأ في الشبكة'))}
 }
 
 async function importFromServer(quiet){
   try{
-    const r=await fetch(SB_URL+'/rest/v1/circles?select=code,data',{headers:sbH(),cache:'no-store'});
-    if(!r.ok){if(!quiet)toast('السيرفر رجّع '+r.status);return 0}
-    const rows=await r.json(); let n=0;
-    for(const row of rows){
-      const d=row.data; if(!d||!d.members)continue;
-      let c=S.circles.find(x=>x.code===row.code);
-      if(!c){
-        c={id:uid(),code:row.code,name:d.name,amount:d.amount,freq:d.freq,startDate:d.startDate,customDays:d.customDays,
-           reminderTime:d.reminderTime||'09:00',orderMode:'auto',members:d.members.map(m=>({id:m.id,name:m.name,isMe:false})),
-           payments:d.payments||{},collections:d.collections||{},joined:d.joined||{},createdAt:Date.now()};
-        S.circles.push(c);
-      }else{
-        c.name=d.name||c.name; c.amount=d.amount||c.amount; c.freq=d.freq||c.freq;
-        c.startDate=d.startDate||c.startDate; c.customDays=d.customDays; c.reminderTime=d.reminderTime||c.reminderTime;
-        if(d.members&&d.members.length)c.members=d.members.map(m=>{const old=(c.members||[]).find(x=>x.id===m.id);return {id:m.id,name:m.name,isMe:!!(old&&old.isMe)}});
-        c.payments=Object.assign({},c.payments,d.payments||{});
-        c.collections=Object.assign({},c.collections,d.collections||{});
-        c.joined=Object.assign({},c.joined,d.joined||{});
-      }
-      n++;
-    }
-    if(n){save();try{renderHome()}catch(e){}}
-    if(!quiet)toast('تم استرجاع '+n+' جمعية من السيرفر');
-    return n;
+    const ok=await pullAll();
+    if(!quiet)toast(ok?'تم التحديث من السيرفر ✓':'مش قادر أوصل للسيرفر');
+    try{renderHome()}catch(e){}
+    return ok?1:0;
   }catch(e){if(!quiet)toast('مش قادر أوصل: '+((e&&e.message)||'خطأ في الشبكة'));return 0}
 }
 
@@ -546,7 +541,7 @@ function seed(){
   const mk=(name,amount,freq,start,names,meIdx)=>{
     const members=names.map((n,i)=>({id:uid(),name:n,isMe:i===meIdx}));
     return {id:uid(),name,amount,freq,startDate:start,customDays:freq==='custom'?10:null,
-      reminderTime:'09:00',orderMode:'auto',members,payments:{},collections:{},joined:{},code:'GAM-'+Math.random().toString(36).slice(2,6).toUpperCase(),createdAt:Date.now()};
+      reminderTime:'09:00',orderMode:'auto',members,payments:{},collections:{},joined:{},code:newCode(),createdAt:Date.now()};
   };
   const c1=mk('جمعية الشهر',1000,'monthly','2026-10-25',['حسام الدين','سلمى رضا','محمود عبد الرحمن','كيمو','أسطى سيد','محمد فتحي','أميرة حسن','كريم مصطفى','نورا سامي','عم صابر'],3);
   const c2=mk('جمعية الحوش',500,'weekly','2026-11-26',['أستاذ فتحي','أسطى سيد','كيمو','محمد فتحي','حسام الدين','أميرة حسن','نورا سامي','عم صابر'],2);
@@ -836,7 +831,7 @@ function openMenu(){
 }
 function openJoin(){
   const c=circle();
-  if(!c.code){c.code='GAM-'+Math.random().toString(36).slice(2,6).toUpperCase();save()}
+  if(!c.code){c.code=newCode();save()}
   showSheet(`<div class="grab"></div><h3>كود الجمعية</h3>
     <div class="sub">الكود ده هيديه لأعضاء الجمعية. لما نعمل تطبيق الأعضاء، هما يحطوا الكود فيشوفوا دورهم ومواعيدهم، من غير حسابات ولا تسجيل.</div>
     <div class="codebox"><div class="code">${c.code}</div><div class="cl">${esc(c.name)} · ${roundCount(c)} أعضاء</div></div>
@@ -970,7 +965,7 @@ function saveMembers(){
   }else{
     const c={id:uid(),name:d.name.trim(),amount:d.amount,freq:d.freq,customDays:d.customDays,startDate:d.startDate,
       reminderTime:d.reminderTime,orderMode:d.orderMode,members:names.map((n,i)=>({id:uid(),name:n,isMe:i===d.meIdx})),
-      payments:{},collections:{},joined:{},code:'GAM-'+Math.random().toString(36).slice(2,6).toUpperCase(),createdAt:Date.now()};
+      payments:{},collections:{},joined:{},code:newCode(),createdAt:Date.now()};
     S.circles.unshift(c);S.demo=false;save();curId=c.id;toast('اتعملت الجمعية ✓');go('detail');
   }
 }
@@ -1207,7 +1202,25 @@ const v=q.get('v');
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullAll().then(()=>{const a=document.querySelector('.view.active');
   if(a&&a.id==='v-home')renderHome(); if(a&&a.id==='v-detail')renderDetail()});syncReminders()}});
 
-setTimeout(function(){try{pushAll()}catch(e){};setTimeout(function(){try{importFromServer(true)}catch(e){}},1800);},1200);
+setTimeout(async function(){
+  try{await migrateCodes()}catch(e){}
+  try{pushAll()}catch(e){}
+  setTimeout(function(){try{importFromServer(true)}catch(e){}},1800);
+},1200);
+async function migrateCodes(){
+  let changed=false;
+  for(const c of S.circles){
+    if(!c.code||!/^GAM-[A-Z0-9]{4}$/.test(c.code))continue;
+    const old=c.code, nc=newCode();
+    c.code=nc;
+    const ok=await srvPut('/circles/'+nc,circlePayload(c));
+    if(ok){await srvDel('/circles/'+old);changed=true}
+    else{c.code=old}
+  }
+  if(changed){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+    try{toast('اتعملت أكواد جديدة أطول للجمعيات')}catch(e){}}
+  return changed;
+}
 window.__onBack=function(){
   try{
     const sb=document.getElementById('sheetBg');
