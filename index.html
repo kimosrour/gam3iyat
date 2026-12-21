@@ -1136,6 +1136,7 @@ const v=q.get('v');
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullAll().then(()=>{const a=document.querySelector('.view.active');
   if(a&&a.id==='v-home')renderHome(); if(a&&a.id==='v-detail')renderDetail()});syncReminders()}});
 
+setTimeout(function(){try{pushAll()}catch(e){}},1200);
 window.__onBack=function(){
   try{
     const sb=document.getElementById('sheetBg');
