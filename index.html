@@ -31,6 +31,72 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 .view.active{display:block}
 @keyframes fade{from{opacity:.4}to{opacity:1}}
 
+
+/* ---------- dark mode ---------- */
+:root[data-theme="dark"]{
+  --cream:#0B1B2B; --ink:#E9F0F7; --ink2:#A9BCCD; --muted-ink:#8298AC;
+  --muted-soft:#1B3047; --line:#22374D; --gold-soft:#3A2E12; --gold-ink:#E8C879;
+  --green-soft:#15351F; --green-ink:#7CD08C; --navy:#0A1E30; --navy2:#14304A; --navy3:#0A2137;
+  --shadow:0 6px 18px rgba(0,0,0,.38);
+}
+:root[data-theme="dark"] body{background:#061320}
+:root[data-theme="dark"] .app{background:var(--cream)}
+:root[data-theme="dark"] .summary,
+:root[data-theme="dark"] .circle-card,
+:root[data-theme="dark"] .mlist,
+:root[data-theme="dark"] .field,
+:root[data-theme="dark"] .opt,
+:root[data-theme="dark"] .notif-card,
+:root[data-theme="dark"] .dayc,
+:root[data-theme="dark"] .joinbox,
+:root[data-theme="dark"] .mycard{background:#132A40}
+:root[data-theme="dark"] .nav{background:#0E2134;border-top-color:#1E3348}
+:root[data-theme="dark"] .nav button{color:#7A8FA3}
+:root[data-theme="dark"] .nav button.on{color:#E9F0F7}
+:root[data-theme="dark"] .actionbar{background:#0B1B2B;border-top-color:#1E3348}
+:root[data-theme="dark"] .btn.ghost{background:#132A40;border-color:#27435F;color:#E9F0F7}
+:root[data-theme="dark"] .seg{background:#16283C}
+:root[data-theme="dark"] .seg button{color:#A9BCCD}
+:root[data-theme="dark"] .seg button.on{background:#25425F;color:#fff}
+:root[data-theme="dark"] .bar{background:#1B3047}
+:root[data-theme="dark"] .stepper{background:#0F2234;border-color:#27435F}
+:root[data-theme="dark"] .stepper button{color:#E9F0F7}
+:root[data-theme="dark"] .sheet{background:#0E2134}
+:root[data-theme="dark"] .mrow.me{background:#16324C}
+:root[data-theme="dark"] .switch{background:#2A3F55}
+:root[data-theme="dark"] .chip{background:#1B3047;color:#C6D4E2}
+:root[data-theme="dark"] .chip.on{background:#E9F0F7;color:#0B1B2B}
+:root[data-theme="dark"] .freq{background:#1B3047;color:#C6D4E2}
+:root[data-theme="dark"] .freq.f-daily{background:#1A2E45;color:#9FC4E8}
+:root[data-theme="dark"] .freq.f-ten{background:var(--gold-soft);color:var(--gold-ink)}
+:root[data-theme="dark"] .codein{background:#0F2234;border-color:#27435F}
+:root[data-theme="dark"] .grab{background:#2A3F55}
+:root[data-theme="dark"] .check{border-color:#3B5570}
+:root[data-theme="dark"] .empty h3{color:#E9F0F7}
+:root[data-theme="dark"] .panel{background:var(--cream)}
+:root[data-theme="dark"] .hdr{background:#0A1E30}
+:root[data-theme="dark"] .hero{background:#14304A}
+:root[data-theme="dark"] .dayc.today{background:#E9F0F7;color:#0B1B2B}
+:root[data-theme="dark"] .dayc.today .d{color:#4A5F75}
+:root[data-theme="dark"] .dayc.today .s{color:#8A6516}
+:root[data-theme="dark"] .togrow .tt,
+:root[data-theme="dark"] .mname,
+:root[data-theme="dark"] .cc-name,
+:root[data-theme="dark"] .cc-amount,
+:root[data-theme="dark"] .field .lbl,
+:root[data-theme="dark"] .sum-value{color:#E9F0F7}
+:root[data-theme="dark"] .sum-value.gold{color:var(--gold)}
+:root[data-theme="dark"] .banner{background:#1B3047;color:#C6D4E2}
+
+:root[data-theme="dark"] .cc-due{color:#DCE6F0}
+:root[data-theme="dark"] .cc-due span{color:#8298AC}
+:root[data-theme="dark"] .num{color:#C6D4E2}
+:root[data-theme="dark"] .mrow.me .num{color:#0B1B2B}
+:root[data-theme="dark"] .sum-label{color:#A9BCCD}
+:root[data-theme="dark"] .sec-head .n{color:#8298AC}
+:root[data-theme="dark"] .hero-stats .k{color:#9FB3C6}
+:root[data-theme="dark"] .hero-label,:root[data-theme="dark"] .hero-round .lbl{color:#9FB3C6}
+
 /* ---------- header ---------- */
 .hdr{background:var(--navy);color:#fff;padding:14px 20px 52px;position:relative;overflow:hidden}
 .hdr:before{content:'';position:absolute;width:300px;height:300px;border:1px solid rgba(216,171,65,.22);border-radius:50%;top:-190px;right:-70px}
@@ -381,10 +447,35 @@ function load(){
   return seed();
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){};syncReminders();pushAll()}
-function srvBase(){return (S.server||'').replace(/\/+$/,'')}
-async function srvGet(path){const u=srvBase();if(!u)return null;try{const r=await fetch(u+path+'.json',{cache:'no-store'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
-async function srvPut(path,obj){const u=srvBase();if(!u)return false;try{const r=await fetch(u+path+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});return r.ok}catch(e){return false}}
-function pushAll(){if(!srvBase())return;S.circles.forEach(c=>{srvPut('/circles/'+c.code,circlePayload(c))})}
+const SB_URL='https://efikxuioktezfgkdjgwz.supabase.co';
+const SB_KEY='sb_publishable_N3WhOr-2aBArNwU6-4UnDQ_BNW6uhXd';
+try{if(typeof S!=='undefined'&&S&&!S.server)S.server=SB_URL}catch(e){}
+function sbH(){return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'}}
+async function sbGetRow(code){
+  try{const r=await fetch(SB_URL+'/rest/v1/circles?code=eq.'+encodeURIComponent(code)+'&select=data',{headers:sbH(),cache:'no-store'});
+    if(!r.ok)return null;const j=await r.json();return (j&&j[0])?j[0].data:null}catch(e){return null}
+}
+async function sbPutRow(code,data){
+  try{const r=await fetch(SB_URL+'/rest/v1/circles',{method:'POST',headers:Object.assign(sbH(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),
+    body:JSON.stringify([{code:code,data:data,updated_at:new Date().toISOString()}])});return r.ok}catch(e){return false}
+}
+function sbSplit(path){
+  const m=String(path).match(/^\/circles\/([^\/]+)/);if(!m)return null;
+  return {code:m[1],rest:String(path).slice(m[0].length).split('/').filter(Boolean)}
+}
+function srvBase(){return SB_URL}
+async function srvGet(path){const q=sbSplit(path);if(!q)return null;const d=await sbGetRow(q.code);if(!q.rest.length)return d;let cur=d;for(const k of q.rest){if(cur==null)return null;cur=cur[k]}return cur==null?null:cur}
+async function srvPut(path,obj){const q=sbSplit(path);if(!q)return false;if(!q.rest.length)return sbPutRow(q.code,obj);
+  const d=(await sbGetRow(q.code))||{};let cur=d;for(let i=0;i<q.rest.length-1;i++){if(typeof cur[q.rest[i]]!=='object'||cur[q.rest[i]]===null)cur[q.rest[i]]={};cur=cur[q.rest[i]]}
+  cur[q.rest[q.rest.length-1]]=obj;return sbPutRow(q.code,d)}
+async function srvDel(path){const q=sbSplit(path);if(!q||q.rest.length)return false;
+  try{const r=await fetch(SB_URL+'/rest/v1/circles?code=eq.'+encodeURIComponent(q.code),{method:'DELETE',headers:sbH()});return r.ok}catch(e){return false}}
+function pushAll(){
+  if(!srvBase())return;
+  const push=()=>S.circles.forEach(c=>{srvPut('/circles/'+c.code,circlePayload(c))});
+  // pull first so a member's payment made while the manager was closed is not overwritten
+  pullAll().then(push).catch(push);
+}
 function circlePayload(c){
   return {name:c.name,amount:c.amount,freq:c.freq,customDays:c.customDays,startDate:c.startDate,reminderTime:c.reminderTime,
     members:c.members.map(m=>({id:m.id,name:m.name})),payments:c.payments||{},collections:c.collections||{},joined:c.joined||{},
@@ -430,6 +521,20 @@ function seed(){
   base.circles=[c1,c2,c3,c4];
   return base;
 }
+
+
+/* ---------- theme ---------- */
+const THEME_KEY='gam3iyat.theme';
+function themePref(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(e){return 'auto'}}
+function isDark(){const p=themePref();return p==='dark'||(p==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)}
+function applyTheme(){
+  const dark=isDark();
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#0A1E30':'#0F2B48');
+}
+function setTheme(p){try{localStorage.setItem(THEME_KEY,p)}catch(e){}applyTheme();if(typeof renderMe==='function')renderMe()}
+applyTheme();
+try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();if(typeof renderMe==='function')renderMe()})}catch(e){}
 
 /* ================= circle math ================= */
 function intervalOf(c){return c.freq==='monthly'?null:(c.freq==='custom'?(c.customDays||10):(c.freq==='daily'?1:c.freq==='weekly'?7:10))}
@@ -923,8 +1028,14 @@ function renderMe(){
     <div class="field" style="margin:0 18px 12px"><div class="lbl">اسمك في التطبيق</div>
       <input value="${esc(S.profile.name||'')}" oninput="S.profile.name=this.value;save()"></div>
     <div class="field" style="margin:0 18px 12px"><div class="lbl">سيرفر المزامنة</div>
-      <input value="${esc(S.server||'')}" placeholder="https://xxxx-default-rtdb.firebaseio.com" onchange="setServer(this.value)">
+      <input value="${esc(S.server||'')}" placeholder="https://efikxuioktezfgkdjgwz.supabase.co" onchange="setServer(this.value)">
       <div class="hint">${S.server?'متصل ✓ — الأعضاء بيشوفوا التحديثات':'حط رابط قاعدة البيانات عشان الأعضاء يتزامنوا معاك'}</div></div>
+    <div class="sec-head"><h3>الوضع الليلي</h3></div>
+    <div class="field" style="margin:0 18px 12px"><div class="seg">
+      <button class="${themePref()==='auto'?'on':''}" onclick="setTheme('auto')">زي الموبايل</button>
+      <button class="${themePref()==='light'?'on':''}" onclick="setTheme('light')">فاتح</button>
+      <button class="${themePref()==='dark'?'on':''}" onclick="setTheme('dark')">غامق</button>
+    </div><div class="hint">بيتبع إعداد الموبايل افتراضيًا، وبيتفتكر اختيارك على الجهاز ده.</div></div>
     <div class="sec-head"><h3>قبل ميعاد الدفع بـ</h3></div>
     <div class="chips tight" style="padding-top:0">${leads.map(([k,l])=>`<button class="chip ${st.lead===k?'on':''}" onclick="setLead('${k}')">${l}</button>`).join('')}</div>
     <div class="legend" style="text-align:right;padding:10px 22px 0">التنبيه بيتبعت لكل الجمعيات، وتقدر تغيّره لأي جمعية لوحدها.</div>
@@ -1014,7 +1125,9 @@ renderHome();
 syncReminders();
 pullAll().then(()=>{renderHome()});
 (function(){
-  const q=new URLSearchParams(location.search);const v=q.get('v');
+  const q=new URLSearchParams(location.search);
+if(q.get('theme')){setTheme(q.get('theme'))}
+const v=q.get('v');
   if(!v)return;
   if(v==='detail'){const i=+(q.get('c')||0);if(S.circles[i]){curId=S.circles[i].id;go('detail')}}
   else if(v==='new'){openNew()}
