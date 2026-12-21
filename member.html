@@ -182,6 +182,12 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 .switch.on{background:#2E9E52}
 .switch i{position:absolute;top:3px;right:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .switch.on i{right:24px}
+.sw2{min-width:66px;height:32px;border-radius:16px;border:0;font-family:inherit;font-weight:800;font-size:13px;letter-spacing:.6px;padding:0 14px;cursor:pointer;flex:0 0 auto}
+.sw2.on{background:#2E9E52;color:#fff}
+.sw2.off{background:#E4DFD3;color:#5C6B7A}
+:root[data-theme="dark"] .sw2.on{background:#31A85A;color:#fff}
+:root[data-theme="dark"] .sw2.off{background:#28405A;color:#C9D6E3}
+
 .togrow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .togrow:last-child{border-bottom:0}
 .togrow .tx{flex:1}
@@ -676,9 +682,9 @@ function renderMe(){
     <div class="sec-head"><h3>تذكيراتي</h3></div>
     <div class="mlist">
       <div class="togrow"><div class="tx"><div class="tt">تذكير بدفعتك</div><div class="ts">يوم الدفع في الوقت اللي محدده مدير الجمعية</div></div>
-        <div class="switch ${S.settings.push!==false?'on':''}" onclick="S.settings.push=S.settings.push===false;save();renderMe()"><i></i></div></div>
+        <button class="sw2 ${S.settings.push!==false?'on':'off'}" onclick="S.settings.push=S.settings.push===false;save();renderMe()">${S.settings.push!==false?'ON':'OFF'}</button></div>
       <div class="togrow"><div class="tx"><div class="tt">إشعار يوم قبضك</div><div class="ts">قبل يوم من دورك في استلام الفلوس</div></div>
-        <div class="switch ${S.settings.collect!==false?'on':''}" onclick="S.settings.collect=S.settings.collect===false;save();renderMe()"><i></i></div></div>
+        <button class="sw2 ${S.settings.collect!==false?'on':'off'}" onclick="S.settings.collect=S.settings.collect===false;save();renderMe()">${S.settings.collect!==false?'ON':'OFF'}</button></div>
     </div>
     <div class="sec-head"><h3>جمعياتي</h3></div>
     <div class="mlist">
