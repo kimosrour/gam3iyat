@@ -481,6 +481,43 @@ function circlePayload(c){
     members:c.members.map(m=>({id:m.id,name:m.name})),payments:c.payments||{},collections:c.collections||{},joined:c.joined||{},
     manager:(S.profile.name||'كيمو'),updatedAt:new Date().toISOString()};
 }
+
+async function testServer(){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/circles?select=code&limit=1',{headers:sbH(),cache:'no-store'});
+    if(r.ok){toast('السيرفر شغال ✓ ('+r.status+')')}else{toast('السيرفر رجّع '+r.status)}
+  }catch(e){toast('مش قادر أوصل: '+((e&&e.message)||'خطأ في الشبكة'))}
+}
+
+async function importFromServer(quiet){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/circles?select=code,data',{headers:sbH(),cache:'no-store'});
+    if(!r.ok){if(!quiet)toast('السيرفر رجّع '+r.status);return 0}
+    const rows=await r.json(); let n=0;
+    for(const row of rows){
+      const d=row.data; if(!d||!d.members)continue;
+      let c=S.circles.find(x=>x.code===row.code);
+      if(!c){
+        c={id:uid(),code:row.code,name:d.name,amount:d.amount,freq:d.freq,startDate:d.startDate,customDays:d.customDays,
+           reminderTime:d.reminderTime||'09:00',orderMode:'auto',members:d.members.map(m=>({id:m.id,name:m.name,isMe:false})),
+           payments:d.payments||{},collections:d.collections||{},joined:d.joined||{},createdAt:Date.now()};
+        S.circles.push(c);
+      }else{
+        c.name=d.name||c.name; c.amount=d.amount||c.amount; c.freq=d.freq||c.freq;
+        c.startDate=d.startDate||c.startDate; c.customDays=d.customDays; c.reminderTime=d.reminderTime||c.reminderTime;
+        if(d.members&&d.members.length)c.members=d.members.map(m=>{const old=(c.members||[]).find(x=>x.id===m.id);return {id:m.id,name:m.name,isMe:!!(old&&old.isMe)}});
+        c.payments=Object.assign({},c.payments,d.payments||{});
+        c.collections=Object.assign({},c.collections,d.collections||{});
+        c.joined=Object.assign({},c.joined,d.joined||{});
+      }
+      n++;
+    }
+    if(n){save();try{renderHome()}catch(e){}}
+    if(!quiet)toast('تم استرجاع '+n+' جمعية من السيرفر');
+    return n;
+  }catch(e){if(!quiet)toast('مش قادر أوصل: '+((e&&e.message)||'خطأ في الشبكة'));return 0}
+}
+
 async function pullAll(){
   if(!srvBase())return false;
   for(const c of S.circles){
@@ -1061,6 +1098,12 @@ function renderMe(){
     <div class="legend">الإشعارات بتوصل حتى لو التطبيق مقفول، ولو الموبايل صامت هتلاقيها في شريط الإشعارات.</div>
     <div class="sec-head"><h3>البيانات</h3></div>
     <div class="mlist" style="margin-bottom:12px">
+      <div class="togrow"><div class="tx"><div class="tt">اختبار السيرفر</div><div class="ts">يتأكد إن التطبيق واصل للسيرفر</div></div>
+        <button class="btn small ghost" onclick="testServer()">جرّب</button></div>
+      <div class="togrow"><div class="tx"><div class="tt">استرجاع من السيرفر</div><div class="ts">ينزّل الجمعيات المحفوظة على السيرفر</div></div>
+        <button class="btn small ghost" onclick="importFromServer()">نزّل</button></div>
+    </div>
+    <div class="mlist" style="margin-bottom:12px">
       <div class="togrow"><div class="tx"><div class="tt">البيانات على الموبايل</div><div class="ts">مفيش حسابات ولا سيرفر — كل حاجة محفوظة عندك</div></div></div>
       ${S.demo?`<div class="togrow"><div class="tx"><div class="tt">جمعيات تجريبية</div><div class="ts">امسحها وابدأ بجمعياتك</div></div>
         <button class="btn small ghost" onclick="clearDemo()">امسح</button></div>`:''}
@@ -1144,7 +1187,7 @@ const v=q.get('v');
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullAll().then(()=>{const a=document.querySelector('.view.active');
   if(a&&a.id==='v-home')renderHome(); if(a&&a.id==='v-detail')renderDetail()});syncReminders()}});
 
-setTimeout(function(){try{pushAll()}catch(e){}},1200);
+setTimeout(function(){try{pushAll()}catch(e){};setTimeout(function(){try{importFromServer(true)}catch(e){}},1800);},1200);
 window.__onBack=function(){
   try{
     const sb=document.getElementById('sheetBg');
