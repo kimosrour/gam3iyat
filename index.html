@@ -294,6 +294,15 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 .panel{background:var(--cream);border-radius:26px 26px 0 0;margin-top:-30px;padding-top:10px;position:relative;z-index:3;min-height:60vh}
 .chips.tight .chip{padding:8px 10px;font-size:13px}
 .legend{font-size:12.5px;color:var(--muted-ink);line-height:1.8;padding:14px 22px 4px;font-weight:600;text-align:center}
+
+.sw2{min-width:66px;height:32px;border-radius:16px;border:0;font-family:inherit;font-weight:800;font-size:13px;letter-spacing:.6px;padding:0 14px;cursor:pointer;flex:0 0 auto}
+.sw2.on{background:#2E9E52;color:#fff}
+.sw2.off{background:#E4DFD3;color:#5C6B7A}
+:root[data-theme="dark"] .sw2.on{background:#31A85A;color:#fff}
+:root[data-theme="dark"] .sw2.off{background:#28405A;color:#C9D6E3}
+
+.inline input,.inline select{border:1px solid #DCD5C6;border-radius:10px;padding:8px 10px;background:#fff;color:#0F2B48;font-family:inherit;font-weight:700;font-size:14px}
+:root[data-theme="dark"] .inline input,:root[data-theme="dark"] .inline select{background:#0F2236;color:#E8EEF5;border-color:#2C4763}
 </style>
 </head>
 <body>
@@ -916,7 +925,11 @@ function summaryLine(){
   const d=draft;const per=d.freq==='custom'?('كل '+d.customDays+' يوم'):FREQ[d.freq].per;
   return `${per} دور واحد بيقبض ${money(d.amount*d.count)} ج.م — يعني ${d.count} أعضاء × ${money(d.amount)} ج.م.`;
 }
-function leadLabel(){return {d1:'يوم',h3:'٣ ساعات',h1:'ساعة',now:'مفيش'}[S.settings.lead]||'يوم'}
+function leadLabel(){const l=S.settings.lead;
+  if(l==='custom'){const n=S.settings.leadNum||2;return n+(S.settings.leadUnit==='d'?' يوم':' ساعة')}
+  return {d1:'يوم',h3:'٣ ساعات',h1:'ساعة',now:'مفيش'}[l]||'يوم'}
+function setLeadNum(v){const n=Math.max(1,Math.min(365,parseInt(v,10)||1));S.settings.leadNum=n;save()}
+function setLeadUnit(u){S.settings.leadUnit=(u==='d'?'d':'h');save();renderMe()}
 function bumpCount(dir){draft.count=Math.max(2,Math.min(40,draft.count-dir));renderNew()}
 function bumpDays(dir){draft.customDays=Math.max(1,draft.customDays-dir);renderNew()}
 function setFreq(k){draft.freq=k;renderNew()}
@@ -1067,7 +1080,7 @@ function testNotif(){
 /* ================= settings ================= */
 function renderMe(){
   const st=S.settings;
-  const leads=[['now','وقت الدفع'],['h1','ساعة قبلها'],['h3','٣ ساعات قبلها'],['d1','يوم قبلها']];
+  const leads=[['now','وقت الدفع'],['h1','ساعة قبلها'],['h3','٣ ساعات قبلها'],['d1','يوم قبلها'],['custom','مخصص']];
   $('#meBody').innerHTML=`
     <div class="field" style="margin:0 18px 12px"><div class="lbl">اسمك في التطبيق</div>
       <input value="${esc(S.profile.name||'')}" oninput="S.profile.name=this.value;save();paintAvatar()"></div>
@@ -1081,7 +1094,14 @@ function renderMe(){
       <button class="${themePref()==='dark'?'on':''}" onclick="setTheme('dark')">غامق</button>
     </div><div class="hint">بيتبع إعداد الموبايل افتراضيًا، وبيتفتكر اختيارك على الجهاز ده.</div></div>
     <div class="sec-head"><h3>قبل ميعاد الدفع بـ</h3></div>
-    <div class="chips tight" style="padding-top:0">${leads.map(([k,l])=>`<button class="chip ${st.lead===k?'on':''}" onclick="setLead('${k}')">${l}</button>`).join('')}</div>
+    <div class="chips tight" style="padding-top:0;flex-wrap:wrap;overflow:visible">${leads.map(([k,l])=>`<button class="chip ${st.lead===k?'on':''}" onclick="setLead('${k}')">${l}</button>`).join('')}</div>
+    ${st.lead==='custom'?`<div class="inline" style="padding:12px 18px 0;gap:10px;align-items:center">
+      <div class="lbl" style="margin:0">التنبيه قبل الدفع بـ</div>
+      <input type="number" min="1" max="365" value="${st.leadNum||2}" oninput="setLeadNum(this.value)" style="width:74px;text-align:center">
+      <select onchange="setLeadUnit(this.value)" style="flex:0 0 110px">
+        <option value="h" ${(st.leadUnit||'h')==='h'?'selected':''}>ساعات</option>
+        <option value="d" ${st.leadUnit==='d'?'selected':''}>أيام</option>
+      </select></div>`:''}
     <div class="legend" style="text-align:right;padding:10px 22px 0">التنبيه بيتبعت لكل الجمعيات، وتقدر تغيّره لأي جمعية لوحدها.</div>
     <div class="sec-head"><h3>تذكيرات الدفع والقبض</h3></div>
     <div class="mlist">
@@ -1114,11 +1134,11 @@ function renderMe(){
 function tog(k,t,s){
   const on=S.settings[k]!==false;
   return `<div class="togrow"><div class="tx"><div class="tt">${t}</div><div class="ts">${s}</div></div>
-    <div class="switch ${on?'on':''}" onclick="toggleSetting('${k}')"><i></i></div></div>`;
+    <button class="sw2 ${on?'on':'off'}" onclick="toggleSetting('${k}')">${on?'ON':'OFF'}</button></div>`;
 }
 function setServer(v){S.server=(v||'').trim();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){};pushAll();renderMe();toast(S.server?'اتربط بالسيرفر ✓':'اتفصل')}
 function toggleSetting(k){S.settings[k]=S.settings[k]===false?true:false;save();renderMe()}
-function setLead(k){S.settings.lead=k;save();renderMe()}
+function setLead(k){S.settings.lead=k;if(k==='custom'&&!S.settings.leadNum)S.settings.leadNum=2;save();renderMe()}
 function clearDemo(){
   showSheet(`<div class="grab"></div><h3>تمسح الجمعيات التجريبية؟</h3><div class="sub">هيفضل بس اللي انت عملته.</div>
     <button class="btn primary" onclick="doClearDemo()">امسح</button><button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">رجوع</button>`);
@@ -1129,7 +1149,7 @@ function doClearDemo(){
 }
 
 /* ================= reminders ================= */
-function leadMs(){const l=S.settings.lead;return l==='now'?0:l==='h1'?3600e3:l==='h3'?3*3600e3:24*3600e3}
+function leadMs(){const l=S.settings.lead;if(l==='custom'){const n=S.settings.leadNum||2;return n*(S.settings.leadUnit==='d'?86400e3:3600e3)}return l==='now'?0:l==='h1'?3600e3:l==='h3'?3*3600e3:24*3600e3}
 function buildReminders(){
   const t=today();const out=[];const st=S.settings;
   S.circles.forEach(c=>{
