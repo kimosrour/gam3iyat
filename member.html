@@ -518,10 +518,10 @@ function normCode(txt){
     .replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660));
   const q=s.match(/[?&]C=([A-Z0-9_\-]+)/); if(q)return q[1];
   if(s.indexOf('HTTP')>-1)return null;
-  const g=s.match(/GAM[\s_\-]*([A-Z0-9]{3,6})/); if(g)return 'GAM-'+g[1];
+  const g=s.match(/GAM[\s_\-]*([A-Z0-9]{3,10})/); if(g)return 'GAM-'+g[1];
   const bare=s.replace(/[^A-Z0-9]/g,'');
-  if(/^GAM([A-Z0-9]{3,6})$/.test(bare))return 'GAM-'+bare.slice(3);
-  if(/^[A-Z0-9]{3,6}$/.test(bare))return 'GAM-'+bare;
+  if(/^GAM([A-Z0-9]{3,10})$/.test(bare))return 'GAM-'+bare.slice(3);
+  if(/^[A-Z0-9]{3,10}$/.test(bare))return 'GAM-'+bare;
   return null;
 }
 function parseJoin(txt){
