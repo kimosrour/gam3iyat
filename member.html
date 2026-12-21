@@ -451,6 +451,14 @@ async function pullCircle(entry){
   if(snap&&snap.members){entry.snap=snap;save()}
   return entry.snap;
 }
+
+async function testServer(){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/circles?select=code&limit=1',{headers:sbH(),cache:'no-store'});
+    if(r.ok){toast('السيرفر شغال ✓ ('+r.status+')')}else{toast('السيرفر رجّع '+r.status)}
+  }catch(e){toast('مش قادر أوصل: '+((e&&e.message)||'خطأ في الشبكة'))}
+}
+
 async function pullAll(){for(const e of S.circles){await pullCircle(e)}}
 
 /* ================= navigation ================= */
