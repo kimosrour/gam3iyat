@@ -446,12 +446,38 @@ function sbSplit(path){
   const m=String(path).match(/^\/circles\/([^\/]+)/);if(!m)return null;
   return {code:m[1],rest:String(path).slice(m[0].length).split('/').filter(Boolean)}
 }
-async function srvGet(srv,path){const q=sbSplit(path);if(!q)return null;const d=await sbGetRow(q.code);if(!q.rest.length)return d;let cur=d;for(const k of q.rest){if(cur==null)return null;cur=cur[k]}return cur==null?null:cur}
-async function srvPut(srv,path,obj){const q=sbSplit(path);if(!q)return false;if(!q.rest.length)return sbPutRow(q.code,obj);
-  const d=(await sbGetRow(q.code))||{};let cur=d;for(let i=0;i<q.rest.length-1;i++){if(typeof cur[q.rest[i]]!=='object'||cur[q.rest[i]]===null)cur[q.rest[i]]={};cur=cur[q.rest[i]]}
-  cur[q.rest[q.rest.length-1]]=obj;return sbPutRow(q.code,d)}
-async function srvDel(srv,path){const q=sbSplit(path);if(!q||q.rest.length)return false;
-  try{const r=await fetch(SB_URL+'/rest/v1/circles?code=eq.'+encodeURIComponent(q.code),{method:'DELETE',headers:sbH()});return r.ok}catch(e){return false}}
+function rpcUrl(fn){return SB_URL+'/rest/v1/rpc/'+fn}
+async function rpc(fn,args){
+  const r=await fetch(rpcUrl(fn),{method:'POST',headers:sbH(),cache:'no-store',body:JSON.stringify(args||{})});
+  if(!r.ok){SB_ERR=(r.status>=500);let m='';try{m=await r.text()}catch(e){};throw new Error('HTTP '+r.status+(m?' '+m.slice(0,120):''))}
+  const t=await r.text();return t?JSON.parse(t):null
+}
+function randCode(n){
+  const A='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';
+  try{const b=new Uint8Array(n);crypto.getRandomValues(b);for(let i=0;i<n;i++)s+=A[b[i]%A.length]}catch(e){for(let i=0;i<n;i++)s+=A[Math.floor(Math.random()*A.length)]}
+  return s;
+}
+function newCode(){return 'GAM-'+randCode(8)}
+function mgKey(){let k='';try{k=localStorage.getItem('gam3iyat.manage')||''}catch(e){}
+  if(!k){k=randCode(28);try{localStorage.setItem('gam3iyat.manage',k)}catch(e){}}return k}
+async function srvGet(srv,path){const q=sbSplit(path);if(!q)return null;
+  try{const d=await rpc('get_circle',{p_code:q.code});if(!q.rest.length)return d;let cur=d;for(const k of q.rest){if(cur==null)return null;cur=cur[k]}return cur==null?null:cur}
+  catch(e){return null}}
+async function srvPut(srv,path,obj){const q=sbSplit(path);if(!q)return false;
+  try{
+    if(q.rest[0]==='joined'&&q.rest[1]){await rpc('join_circle',{p_code:q.code,p_member_id:q.rest[1],p_name:(obj&&obj.name)||''});return true}
+    if(q.rest[0]==='payments'&&q.rest[1]){
+      const key=q.rest[1];const i=key.indexOf(':');const r=parseInt(key.slice(0,i),10);const mid=key.slice(i+1);
+      await rpc('mark_payment',{p_code:q.code,p_member_id:mid,p_round:r,p_at:obj==null?null:String(obj)});return true}
+    return false;
+  }catch(e){try{console.warn('put',e.message)}catch(_){};return false}}
+async function srvDel(srv,path){const q=sbSplit(path);if(!q)return false;
+  try{
+    if(q.rest[0]==='payments'&&q.rest[1]){
+      const key=q.rest[1];const i=key.indexOf(':');const r=parseInt(key.slice(0,i),10);const mid=key.slice(i+1);
+      await rpc('mark_payment',{p_code:q.code,p_member_id:mid,p_round:r,p_at:null});return true}
+    return false;
+  }catch(e){return false}}
 async function pullCircle(entry){
   const snap=await srvGet(srvOf(entry),'/circles/'+entry.code);
   if(snap&&snap.members){entry.snap=snap;save()}
@@ -460,8 +486,8 @@ async function pullCircle(entry){
 
 async function testServer(){
   try{
-    const r=await fetch(SB_URL+'/rest/v1/circles?select=code&limit=1',{headers:sbH(),cache:'no-store'});
-    if(r.ok){toast('السيرفر شغال ✓ ('+r.status+')')}else{toast('السيرفر رجّع '+r.status)}
+    await rpc('get_circle',{p_code:'GAM-PROBE0000'});
+    toast('السيرفر شغال ✓');
   }catch(e){toast('مش قادر أوصل: '+((e&&e.message)||'خطأ في الشبكة'))}
 }
 
@@ -509,20 +535,6 @@ async function findCircle(code){
   if(d&&d.members)return {code:code,data:d};
   if(SB_ERR)return null;
   // fallback: fuzzy match against existing codes (typos, missing prefix, extra chars)
-  let list=[];
-  try{
-    const r=await fetch(SB_URL+'/rest/v1/circles?select=code',{headers:sbH(),cache:'no-store'});
-    if(r.ok)list=await r.json(); else return null;
-  }catch(e){SB_ERR=true;return null}
-  const key=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  const k=key(code);
-  for(const row of list){
-    const rk=key(row.code);
-    if(rk===k||rk.endsWith(k)||k.endsWith(rk)){
-      const dd=await sbGetRow(row.code);
-      if(dd&&dd.members)return {code:row.code,data:dd};
-    }
-  }
   return null;
 }
 async function doJoin(){
