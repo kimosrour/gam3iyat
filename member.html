@@ -531,10 +531,9 @@ function parseJoin(txt){
 }
 async function findCircle(code){
   SB_ERR=false;
-  let d=await sbGetRow(code);
+  let d=null;
+  try{d=await rpc('get_circle',{p_code:code})}catch(e){SB_ERR=true;return null}
   if(d&&d.members)return {code:code,data:d};
-  if(SB_ERR)return null;
-  // fallback: fuzzy match against existing codes (typos, missing prefix, extra chars)
   return null;
 }
 async function doJoin(){
