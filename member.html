@@ -29,8 +29,8 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 .view.active{display:block}
 @keyframes fade{from{opacity:.4}to{opacity:1}}
 
-:root[data-theme="dark"] .cc-due{color:#DCE6F0}
-:root[data-theme="dark"] .cc-due span{color:#8298AC}
+:root[data-theme="dark"] .cc-due{color:#DCE6F0!important}
+:root[data-theme="dark"] .cc-due span{color:#8298AC!important}
 :root[data-theme="dark"] .num{color:#C6D4E2}
 :root[data-theme="dark"] .mrow.me .num{color:#0B1B2B}
 :root[data-theme="dark"] .sum-label{color:#A9BCCD}
@@ -316,7 +316,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
     <div class="hdr-row"><div>
       <div class="greet">تطبيق الأعضاء</div>
       <div class="title">جمعياتي</div>
-    </div><div class="hdr-actions"><button class="icobtn gold" onclick="go('me')">ك</button></div></div>
+    </div><div class="hdr-actions"><button class="icobtn gold" data-av onclick="go('me')">ك</button></div></div>
   </header>
   <div style="margin-top:-38px;position:relative;z-index:3">
     <div class="joinbox">
@@ -337,7 +337,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
       <div class="title">جمعياتي</div>
     </div><div class="hdr-actions">
       <button class="icobtn plus" onclick="go('join')">+</button>
-      <button class="icobtn gold" onclick="go('me')">ك</button></div></div>
+      <button class="icobtn gold" data-av onclick="go('me')">ك</button></div></div>
   </header>
   <div id="mList"></div>
 </section>
@@ -357,7 +357,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 <section class="view" id="v-me">
   <header class="hdr">
     <div class="hdr-row"><div><div class="greet">إعداداتك</div><div class="title">حسابي</div></div>
-      <div class="hdr-actions"><button class="icobtn gold">ك</button></div></div>
+      <div class="hdr-actions"><button class="icobtn gold" data-av>ك</button></div></div>
   </header>
   <div id="meBody" class="panel"></div>
 </section>
@@ -402,7 +402,10 @@ function myMember(c){return (c.members||[]).find(m=>m.id===c._meId)}
 /* ---------- theme ---------- */
 const THEME_KEY='gam3iyat.theme';
 function themePref(){try{return localStorage.getItem(THEME_KEY)||'auto'}catch(e){return 'auto'}}
-function isDark(){const p=themePref();return p==='dark'||(p==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)}
+let NATIVE_THEME=null;
+try{const sp=new URLSearchParams(location.search).get('sys');if(sp)NATIVE_THEME=sp==='dark'?'dark':'light'}catch(e){}
+window.__nativeTheme=function(t){NATIVE_THEME=(t==='dark')?'dark':'light';applyTheme();try{if(typeof renderMe==='function')renderMe()}catch(e){}try{if(typeof renderCircle==='function')renderCircle()}catch(e){}};
+function isDark(){const p=themePref();if(p==='dark')return true;if(p==='light')return false;if(NATIVE_THEME)return NATIVE_THEME==='dark';return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)}
 function applyTheme(){
   const dark=isDark();
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
@@ -421,11 +424,13 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){};syncRe
 /* ================= server sync ================= */
 function srvOf(c){return (c.srv||DEF_SRV||'').replace(/\/+$/,'')}
 const SB_URL='https://efikxuioktezfgkdjgwz.supabase.co';
+let SB_ERR=false;
 const SB_KEY='sb_publishable_N3WhOr-2aBArNwU6-4UnDQ_BNW6uhXd';
 function sbH(){return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'}}
 async function sbGetRow(code){
   try{const r=await fetch(SB_URL+'/rest/v1/circles?code=eq.'+encodeURIComponent(code)+'&select=data',{headers:sbH(),cache:'no-store'});
-    if(!r.ok)return null;const j=await r.json();return (j&&j[0])?j[0].data:null}catch(e){return null}
+    if(!r.ok){if(r.status>=500)SB_ERR=true;return null}const j=await r.json();return (j&&j[0])?j[0].data:null
+  }catch(e){SB_ERR=true;return null}
 }
 async function sbPutRow(code,data){
   try{const r=await fetch(SB_URL+'/rest/v1/circles',{method:'POST',headers:Object.assign(sbH(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),
@@ -451,7 +456,11 @@ async function pullAll(){for(const e of S.circles){await pullCircle(e)}}
 /* ================= navigation ================= */
 const VIEWS={join:'v-join',home:'v-home',circle:'v-circle',me:'v-me'};
 let curCode=null;
-function go(v){
+
+function avLetter(){const n=String((S&&S.profile&&S.profile.name)||'').trim();return n?n.charAt(0):'ج'}
+function paintAvatar(){try{document.querySelectorAll('[data-av]').forEach(function(b){b.textContent=avLetter()})}catch(e){}}
+
+function go(v){paintAvatar();
   Object.values(VIEWS).forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active')});
   const el=document.getElementById(VIEWS[v]); if(el)el.classList.add('active');
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));
@@ -463,14 +472,44 @@ function go(v){
 }
 
 /* ================= join ================= */
+function normCode(txt){
+  let s=String(txt||'').trim().toUpperCase()
+    .replace(/[\u200e\u200f\u061c\u00a0]/g,'')
+    .replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)-0x0660));
+  const q=s.match(/[?&]C=([A-Z0-9_\-]+)/); if(q)return q[1];
+  if(s.indexOf('HTTP')>-1)return null;
+  const g=s.match(/GAM[\s_\-]*([A-Z0-9]{3,6})/); if(g)return 'GAM-'+g[1];
+  const bare=s.replace(/[^A-Z0-9]/g,'');
+  if(/^GAM([A-Z0-9]{3,6})$/.test(bare))return 'GAM-'+bare.slice(3);
+  if(/^[A-Z0-9]{3,6}$/.test(bare))return 'GAM-'+bare;
+  return null;
+}
 function parseJoin(txt){
-  txt=String(txt||'').trim();
-  let code=null,srv=null;
-  const mc=txt.match(/[?&]c=([A-Za-z0-9_\-]+)/); if(mc)code=mc[1];
-  const ms=txt.match(/[?&]s=([^\s&]+)/); if(ms)srv=decodeURIComponent(ms[1]);
-  if(!code){const m2=txt.match(/GAM[- ]?[A-Z0-9]{3,}/i); if(m2)code=m2[0].toUpperCase().replace(/\s/g,'')}
-  if(!code&&/^[A-Za-z0-9_\-]{4,}$/.test(txt))code=txt.toUpperCase();
-  return {code,srv};
+  txt=String(txt||'');
+  const ms=txt.match(/[?&]s=([^\s&]+)/);
+  return {code:normCode(txt),srv:ms?decodeURIComponent(ms[1]):null};
+}
+async function findCircle(code){
+  SB_ERR=false;
+  let d=await sbGetRow(code);
+  if(d&&d.members)return {code:code,data:d};
+  if(SB_ERR)return null;
+  // fallback: fuzzy match against existing codes (typos, missing prefix, extra chars)
+  let list=[];
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/circles?select=code',{headers:sbH(),cache:'no-store'});
+    if(r.ok)list=await r.json(); else return null;
+  }catch(e){SB_ERR=true;return null}
+  const key=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const k=key(code);
+  for(const row of list){
+    const rk=key(row.code);
+    if(rk===k||rk.endsWith(k)||k.endsWith(rk)){
+      const dd=await sbGetRow(row.code);
+      if(dd&&dd.members)return {code:row.code,data:dd};
+    }
+  }
+  return null;
 }
 async function doJoin(){
   const {code,srv}=parseJoin($('#codeIn').value);
@@ -478,12 +517,14 @@ async function doJoin(){
   if(!code){err.textContent='الكود مش واضح، جرّب تلصق الرسالة كلها';return}
   err.textContent='بنوصّل بالسيرفر…';
   const srvBase=(srv||DEF_SRV||'').replace(/\/+$/,'');
-  const snap=await srvGet(srvBase,'/circles/'+code);
-  if(!snap||!snap.members){err.textContent='الكود غلط أو الجمعية مش متزامنة مع السيرفر';return}
-  if(S.circles.some(c=>c.code===code)){err.textContent='الجمعية دي متضافة عندك خلاص';return}
-  const entry={code,srv:srvBase,snap,memberId:null};
+  const hit=await findCircle(code);
+  if(SB_ERR){err.textContent='مش قادر أوصل للسيرفر — بص على النت وجرّب تاني';return}
+  if(!hit){err.textContent='مفيش جمعية بالكود ده — اتأكد منه وجرّب تاني';return}
+  const real=hit.code,snap=hit.data;
+  if(S.circles.some(c=>c.code===real)){err.textContent='الجمعية دي متضافة عندك خلاص';return}
+  const entry={code:real,srv:srvBase,snap,memberId:null};
   S.circles.unshift(entry);save();
-  curCode=code;go('circle');
+  curCode=real;go('circle');
   pickMe(entry);
 }
 function pickMe(entry){
@@ -617,7 +658,7 @@ function leaveCircle(){
 function renderMe(){
   $('#meBody').innerHTML=`
     <div class="field" style="margin:0 18px 12px"><div class="lbl">اسمك</div>
-      <input value="${esc(S.profile.name||'')}" oninput="S.profile.name=this.value;save()" placeholder="اكتب اسمك"></div>
+      <input value="${esc(S.profile.name||'')}" oninput="S.profile.name=this.value;save();paintAvatar()" placeholder="اكتب اسمك"></div>
     <div class="sec-head"><h3>الوضع الليلي</h3></div>
     <div class="field" style="margin:0 18px 12px"><div class="seg">
       <button class="${themePref()==='auto'?'on':''}" onclick="setTheme('auto')">زي الموبايل</button>
@@ -679,6 +720,7 @@ window.__onBack=function(){try{const sb=$('#sheetBg');if(sb&&sb.classList.contai
 
 /* ================= init ================= */
 renderHome();
+paintAvatar();
 syncReminders();
 const q=new URLSearchParams(location.search);
 if(q.get('theme')){setTheme(q.get('theme'))}
@@ -691,14 +733,17 @@ if(q.get('demo')){
   S.profile.name='كيمو';
 }
 if(q.get('c')){
-  const el=$('#codeIn'); if(el){el.value=q.get('c')+(q.get('s')?(' | '+q.get('s')):'')}
-  const ent={code:q.get('c'),srv:(q.get('s')||DEF_SRV||'').replace(/\/+$/,'')};
-  if(!S.circles.some(c=>c.code===ent.code)){
-    srvGet(ent.srv,'/circles/'+ent.code).then(snap=>{
-      if(snap&&snap.members){S.circles.unshift({code:ent.code,srv:ent.srv,snap,memberId:null});save();curCode=ent.code;go('circle');pickMe(S.circles[0])}
-      else{$('#joinErr').textContent='الكود مش موجود على السيرفر'}
-    });
-  } else {curCode=ent.code;go('circle')}
+  const el=$('#codeIn'); if(el)el.value=q.get('c');
+  (async()=>{
+    const c=parseJoin(q.get('c')).code;
+    const srvBase=(q.get('s')||DEF_SRV||'').replace(/\/+$/,'');
+    if(c&&S.circles.some(x=>x.code===c)){curCode=c;go('circle');return}
+    if(!c){$('#joinErr').textContent='الكود مش واضح، جرّب تلصق الرسالة كلها';return}
+    const hit=await findCircle(c);
+    if(SB_ERR){$('#joinErr').textContent='مش قادر أوصل للسيرفر — بص على النت وجرّب تاني';return}
+    if(!hit){$('#joinErr').textContent='مفيش جمعية بالكود ده — اتأكد منه وجرّب تاني';return}
+    S.circles.unshift({code:hit.code,srv:srvBase,snap:hit.data,memberId:null});save();curCode=hit.code;go('circle');pickMe(S.circles[0]);
+  })();
 } else if(S.circles.length){go('home')} else {go('join')}
 if(q.get('go')){go(q.get('go'))}
 setInterval(async()=>{if(!document.hidden&&S.circles.length){await pullAll();const a=document.querySelector('.view.active');
