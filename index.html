@@ -628,7 +628,7 @@ function go(v){paintAvatar();
 /* ================= home ================= */
 function greetText(){
   const h=new Date().getHours();
-  const base = (h>=5 && h<12) ? 'صباح الخير' : (h<17 ? 'نهارك سعيد' : 'مساء الخير');
+  const base = (h>=5 && h<12) ? 'صباح الخير' : (h>=12 && h<17 ? 'نهارك سعيد' : 'مساء الخير');
   const who = (window.S && S.profile && S.profile.name) || 'كيمو';
   return base+' يا '+who;
 }
