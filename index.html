@@ -626,9 +626,24 @@ function go(v){paintAvatar();
 }
 
 /* ================= home ================= */
-function renderHome(){
+function greetText(){
   const h=new Date().getHours();
-  $('#greet').textContent=(h<12?'صباح الخير':h<17?'نهارك سعيد':'مساء الخير')+' يا '+(S.profile.name||'كيمو');
+  const base = (h>=5 && h<12) ? 'صباح الخير' : (h<17 ? 'نهارك سعيد' : 'مساء الخير');
+  const who = (window.S && S.profile && S.profile.name) || 'كيمو';
+  return base+' يا '+who;
+}
+function greetTick(){
+  const el=document.getElementById('greet');
+  if(el) el.textContent=greetText();
+}
+if(!window.__greetTimer){
+  window.__greetTimer=setInterval(greetTick,30000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) greetTick(); });
+  window.addEventListener('focus',greetTick);
+}
+
+function renderHome(){
+  greetTick();
   const t=today(),weekEnd=addDays(t,7);
   let due=0,dueCount=0;
   S.circles.forEach(c=>{
