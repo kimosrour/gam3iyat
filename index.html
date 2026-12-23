@@ -108,7 +108,8 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 .icobtn{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.09)}
 .icobtn.gold{background:var(--gold);color:var(--navy3);font-weight:800;font-size:19px}
 .icobtn.plus{background:rgba(255,255,255,.12);font-size:24px;font-weight:400;color:#fff;line-height:1}
-.back{width:44px;height:44px;border-radius:15px;background:rgba(255,255,255,.10);display:flex;align-items:center;justify-content:center;color:#fff}
+.back{height:40px;padding:0 13px 0 14px;border-radius:999px;background:var(--gold);display:inline-flex;align-items:center;gap:6px;color:var(--navy3);font-weight:800;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.hdr.center .title{padding:0 88px}
 .hdr.center{text-align:center;padding-bottom:44px}
 .hdr.center .title{font-size:24px;margin:0}
 .hdr.center .sub{font-size:14px;color:#D9D2BF;margin-top:3px;font-weight:600}
@@ -330,7 +331,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 <!-- ============ DETAIL ============ -->
 <section class="view" id="v-detail">
   <header class="hdr center" id="detailHdr">
-    <button class="back" onclick="go('home')" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="back" onclick="go('home')" aria-label="رجوع"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span></button>
     <button class="menu icobtn" onclick="openMenu()" aria-label="خيارات">⋮</button>
     <div class="title" id="dName"></div>
     <div class="sub" id="dSub"></div>
@@ -343,7 +344,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 <!-- ============ NEW / EDIT ============ -->
 <section class="view" id="v-new">
   <header class="hdr center">
-    <button class="back" onclick="go('home')" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="back" onclick="go('home')" aria-label="رجوع"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span></button>
     <div class="title" id="newTitle">جمعية جديدة</div>
   </header>
   <div class="form" id="newForm"></div>
@@ -352,7 +353,7 @@ input,select{font-family:inherit;font-size:16px;color:var(--ink);border:0;backgr
 <!-- ============ MEMBER NAMES ============ -->
 <section class="view" id="v-members">
   <header class="hdr center">
-    <button class="back" onclick="go('new')" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="back" onclick="go('new')" aria-label="رجوع"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span></button>
     <div class="title">أسماء الأعضاء</div>
     <div class="sub" id="memSub"></div>
   </header>
